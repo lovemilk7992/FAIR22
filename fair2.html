@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}</style>
+<title>公平大挑戰</title>
+<meta name="claude:search" content="給國小高年級學生的課堂互動遊戲，用滑鼠點選操作，適合投影在教室使用。透過買鞋子、投籃比賽和情境判斷三個小遊戲，再回答想法題、寫下一句話，最後得到一個直白的個人結果，看看自己目前的想法需不需要修正，理解公平不是每個人拿到一樣的東西，而是每個人拿到需要的東西。也可以說是公平與平等的教學遊戲。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: one wide game board under a four-step level rail; big type for projection. */
+:root{
+  --bg:#EEF3F9; --surface:#FFFFFF; --ink:#13233B; --muted:#52627A; --line:#D3DDEA; --soft:#E4ECF7;
+  --accent:#2D63E8; --accent-ink:#FFFFFF;
+  --good:#127A50; --good-bg:#DDF3E8; --warn:#9A5A00; --warn-bg:#FCEBCB; --bad:#B8304A; --bad-bg:#FBE0E5;
+  --feat:#1B2A44; --ball:#F29A2E;
+  --k1:#FFC9A8; --k2:#BFE3F7; --k3:#CDEBC4; --k4:#E7D2F5; --k5:#FFE29A;
+  --font-display:'Huninn','Noto Sans TC',system-ui,sans-serif;
+  --font-body:'Noto Sans TC',system-ui,-apple-system,'PingFang TC','Microsoft JhengHei',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1726; --surface:#17233A; --ink:#E9F0FB; --muted:#9FB0C8; --line:#2A3B58; --soft:#1F2F4C;
+  --accent:#7BA1FF; --accent-ink:#0B1426;
+  --good:#58D6A0; --good-bg:#12372B; --warn:#F2B14D; --warn-bg:#3B2C10; --bad:#FF8A9C; --bad-bg:#40202A;
+  color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0E1726; --surface:#17233A; --ink:#E9F0FB; --muted:#9FB0C8; --line:#2A3B58; --soft:#1F2F4C;
+  --accent:#7BA1FF; --accent-ink:#0B1426;
+  --good:#58D6A0; --good-bg:#12372B; --warn:#F2B14D; --warn-bg:#3B2C10; --bad:#FF8A9C; --bad-bg:#40202A;
+  color-scheme:dark;}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:18px;line-height:1.6;
+  padding-block:20px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+.wrap{max-width:940px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;line-height:1.25;margin:0 0 .4em;font-weight:400}
+h1{font-size:clamp(36px,8vw,64px)}
+h2{font-size:clamp(26px,5vw,38px)}
+h3{font-size:22px}
+p{margin:0 0 .8em}
+.lead{color:var(--muted);max-width:60ch}
+button{font:inherit;color:inherit}
+button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+.rail{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.node{flex:1 1 130px;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;
+  background:var(--surface);border:2px solid var(--line);color:var(--muted);font-size:16px;font-weight:500;cursor:pointer;text-align:left}
+.node.on{border-color:var(--accent);color:var(--ink);font-weight:700}
+.dot{flex:none;width:28px;height:28px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:14px;font-weight:700}
+.node.on .dot{background:var(--accent);color:var(--accent-ink)}
+.node.done .dot{background:var(--good);color:#fff}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,34px)}
+.btn{border:0;border-radius:14px;padding:12px 24px;min-height:50px;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+
+.kid{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.av{width:62px;height:62px;display:block}
+.kinfo{min-width:0}
+.kname{font-weight:700}
+.kmeta{color:var(--muted);font-weight:400;font-size:16px;margin-left:10px}
+.track{position:relative;height:30px;margin:6px 0 4px;max-width:520px}
+.shoebar{position:absolute;left:0;top:1px;height:28px;border:3px solid var(--ink);border-radius:6px 16px 16px 6px;transition:width .4s}
+.footbar{position:absolute;left:0;top:9px;height:12px;border-radius:6px;border:2px solid var(--feat);transition:width .4s}
+.legend{font-size:15px;color:var(--muted);margin:0 0 4px}
+.tag{display:inline-block;padding:2px 12px;border-radius:99px;font-size:16px;font-weight:700}
+.tag.good{background:var(--good-bg);color:var(--good)}
+.tag.warn{background:var(--warn-bg);color:var(--warn)}
+.tag.bad{background:var(--bad-bg);color:var(--bad)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-width:56px;min-height:46px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-weight:700;cursor:pointer}
+.seg button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.seg button:disabled{cursor:default}
+.balls{display:flex;gap:6px;margin:4px 0}
+.ball{width:24px;height:24px;border-radius:50%;border:3px solid var(--ink);animation:pop .3s both}
+.ball.in{background:var(--ball)}
+@keyframes pop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+@media (max-width:640px){.kid{grid-template-columns:56px minmax(0,1fr)}.kid .seg{grid-column:1/-1}.av{width:54px;height:54px}}
+
+.banner{margin:18px 0 0;padding:14px 18px;border-radius:14px;background:var(--soft);font-weight:500}
+.banner.good{background:var(--good-bg);color:var(--good)}
+.banner.warn{background:var(--warn-bg);color:var(--warn)}
+.banner.bad{background:var(--bad-bg);color:var(--bad)}
+.concept{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:18px}
+.cc{padding:18px 20px;border-radius:16px;border:2px solid var(--line)}
+.cc.fair{border-color:var(--good);background:var(--good-bg)}
+.cc h3{margin-bottom:.2em}
+.cc p{margin:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:18px}
+.tile{padding:16px 20px;border-radius:16px;background:var(--soft)}
+.tile b{display:block;font-family:var(--font-display);font-weight:400;font-size:44px;line-height:1.1}
+.tile.hi{background:var(--good-bg);color:var(--good)}
+
+.case{font-family:var(--font-display);font-size:clamp(24px,4.4vw,34px);line-height:1.4;margin:10px 0 24px;text-wrap:balance}
+.stepdots{display:flex;gap:8px;margin-bottom:6px}
+.stepdots i{width:30px;height:8px;border-radius:99px;background:var(--line)}
+.stepdots i.on{background:var(--accent)}
+.stepdots i.ok{background:var(--good)}
+.stepdots i.no{background:var(--warn)}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.big button{min-height:72px;font-size:26px;font-weight:700;border-radius:18px;border:3px solid var(--line);background:var(--surface);cursor:pointer}
+.big button.pick{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.big button:disabled{cursor:default}
+.three{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.three li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-radius:14px;background:var(--soft)}
+
+textarea{width:100%;min-height:130px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:14px 16px;resize:vertical}
+.starter{font-family:var(--font-display);font-size:24px;margin-bottom:10px}
+.card{margin-top:20px;padding:24px;border-radius:20px;border:3px solid var(--accent);background:var(--soft)}
+.card q{display:block;font-family:var(--font-display);font-size:28px;line-height:1.45;quotes:none;overflow-wrap:anywhere}
+
+details.teacher{margin-top:26px;border-top:1px dashed var(--line);padding-top:14px;color:var(--muted)}
+details.teacher summary{cursor:pointer;font-size:16px;font-weight:700}
+details.teacher ul{margin:10px 0 0;padding-left:1.2em}
+.opts{display:grid;gap:12px}
+.opt{display:block;width:100%;text-align:left;padding:16px 20px;min-height:64px;border-radius:16px;border:3px solid var(--line);background:var(--surface);font-weight:500;line-height:1.5;cursor:pointer}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--soft);font-weight:700}
+.note{font-size:16px;color:var(--muted)}
+.eyebrow{font-size:15px;font-weight:700;letter-spacing:.08em;color:var(--muted);margin:0 0 .3em}
+.rtitle{font-size:clamp(30px,6vw,46px)}
+.tag.big{font-size:19px;padding:4px 16px}
+.result h3{margin-top:1.4em}
+.result ul{padding-left:1.2em;margin:0}
+.result li{margin-bottom:.4em}
+.ev{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 2em;gap:12px;align-items:center;margin:8px 0}
+.evbar{display:block;height:14px;border-radius:99px;background:var(--soft);overflow:hidden}
+.evbar i{display:block;height:100%;border-radius:99px}
+.ev b{text-align:right}
+.enc{padding:18px 22px;border-radius:16px;background:var(--good-bg);color:var(--ink);line-height:1.8}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+const CHECK='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const LEVELS=['買新鞋','投籃比賽','公平三問','我怎麼想','我的一句話','我的結果'];
+const K1=[{n:'小安',foot:22,c:1,h:0},{n:'小宇',foot:23,c:2,h:1},{n:'小晴',foot:24,c:3,h:2},{n:'小哲',foot:25,c:4,h:1},{n:'小米',foot:26,c:5,h:0}];
+const K2=[{n:'阿凱',skill:3,c:2,h:1},{n:'小芸',skill:1,c:4,h:2},{n:'小亮',skill:2,c:1,h:0},{n:'小琪',skill:1,c:5,h:2},{n:'小福',skill:3,c:3,h:1}];
+const SK={1:'還在練習中，近一點比較有把握。',2:'投得很穩，中距離最有把握。',3:'力氣大又準，遠距離也行。'};
+const LINE=['','近線','中線','遠線'];
+const CASES=[
+ {t:'近視的同學戴上眼鏡，並且被安排坐在教室前排。',fair:true,why:'沒有人被拿走機會。這個安排讓他看得清楚，是他需要的。'},
+ {t:'左撇子的同學拿到一把左手專用的剪刀。',fair:true,why:'沒有人被拿走機會。他拿到的是用得順手的工具。'},
+ {t:'玩遊戲時，老師依每位同學的程度，出不同難度的題目。',fair:true,why:'每個人的題目都是量身調整的，包括你自己的。覺得別人比較輕鬆，是羨慕的心情，不是有人被拿走了機會。'},
+ {t:'老師只讓固定幾位同學上台發表，其他人完全沒有機會。',fair:false,why:'有人原本該有的機會被拿走了，這才是真正的不公平。'},
+ {t:'分組的時候，有一位同學每次都被大家排除在外。',fair:false,why:'他參與和學習的機會被拿走了，而且不是因為他需要，是因為被排擠。'},
+ {t:'為了「公平」，全班都坐同一種高度的椅子，結果有同學的腳碰不到地板。',fair:false,why:'大家拿到一樣的東西，但不是每個人都用得好。這和全班都發 24 公分的鞋一樣。'}
+];
+const QS=[['有沒有人被拿走原本該有的權利或機會？','沒有','有'],['這個安排能讓每個人都有機會參與和學習嗎？','能','不能'],['這個安排是依照每個人的需要，而不是偏心嗎？','是','不是']];
+const TEACH={
+ 1:['大家拿到一樣的鞋，公平嗎？為什麼？','如果你是腳 22 公分的人，會有什麼感覺？','因為鞋子不一樣，有人被拿走什麼嗎？'],
+ 2:['第一輪和第二輪，哪一輪大家玩得比較開心？','哪一輪有更多人有機會成功？','第二輪有沒有人被剝奪什麼？','選太簡單的線，會發生什麼事？'],
+ 3:['覺得別人比較輕鬆，和真正的不公平，差在哪裡？','遇到覺得不公平的時候，可以先用三個問題檢查。'],
+ 4:['請同學選最像自己真實想法的答案，不是老師想聽的答案。','每個選項都不會被打分數，只是看看自己現在怎麼想。'],
+ 5:['想分享的同學可以唸出來，不用勉強。','有時需要調整的是別人，有時是你。'],
+ 6:['請同學自己安靜地讀結果，不用公開，也不要互相比較。','結果只代表這次遊戲的選擇，想法是可以練習和改變的。']
+};
+const fresh=()=>({screen:0,badge:{},l1:{phase:'pre',pick:{}},l2:{phase:'pre',line:{}},l3:{i:0,ans:null,hist:[],answers:[]},l4:{i:0,sel:null,picks:[]},l5:{text:'',done:false},t:{}});
+let S=fresh();
+const $app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function avatar(k,mood){
+  const mouth=mood==='happy'?'M20 37 Q28 45 36 37':mood==='sad'?'M20 43 Q28 35 36 43':'M21 40 L35 40';
+  const hair=k.h===1?'M8 26 C10 9 22 6 28 6 C36 6 47 10 48 26 C42 20 30 12 14 20 C11 22 9 24 8 26Z':'M7 30 C5 10 20 5 28 5 C38 5 51 10 49 30 C44 18 36 15 28 15 C20 15 12 18 7 30Z';
+  const bun=k.h===2?'<circle cx="28" cy="5" r="5" fill="var(--feat)"/>':'';
+  return `<svg class="av" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="31" r="21" fill="var(--k${k.c})" stroke="var(--feat)" stroke-width="2"/><path d="${hair}" fill="var(--feat)"/>${bun}<circle cx="21" cy="29" r="2.4" fill="var(--feat)"/><circle cx="35" cy="29" r="2.4" fill="var(--feat)"/><path d="${mouth}" stroke="var(--feat)" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
+}
+function teacher(n){
+  return `<details class="teacher" data-k="${n}" ${S.t[n]?'open':''}><summary>老師討論題</summary><ul>${TEACH[n].map(q=>`<li>${q}</li>`).join('')}</ul></details>`;
+}
+function rail(){
+  return '<nav class="rail" aria-label="關卡">'+LEVELS.map((n,i)=>{
+    const id=i+1,done=S.badge[id];
+    return `<button class="node ${S.screen===id?'on':''} ${done?'done':''}" data-act="go" data-v="${id}"><span class="dot">${done?CHECK:id}</span>${n}</button>`;
+  }).join('')+'</nav>';
+}
+
+/* ---------- Level 1: shoes ---------- */
+function shoeEval(foot,shoe){
+  const d=shoe-foot;
+  if(d===0)return{mood:'happy',cls:'good',txt:'剛剛好，跑起來很舒服'};
+  if(d===1)return{mood:'neutral',cls:'warn',txt:'有點鬆，跑步會滑'};
+  if(d>=2)return{mood:'sad',cls:'bad',txt:'太大了，一跑就掉鞋'};
+  if(d===-1)return{mood:'neutral',cls:'warn',txt:'有點擠，腳會痛'};
+  return{mood:'sad',cls:'bad',txt:'太小了，擠得走不動'};
+}
+function bars(foot,shoe,c){
+  const over=shoe!=null&&foot>shoe;
+  return `<div class="track" aria-hidden="true">${shoe==null?'':`<div class="shoebar" style="width:${shoe/28*100}%"></div>`}<div class="footbar" style="width:${foot/28*100}%;background:${over?'var(--bad)':'var(--k'+c+')'}"></div></div>`;
+}
+function row1(k,i){
+  const ph=S.l1.phase;
+  const shoe=ph==='r1'?24:(ph==='r2'||ph==='done')?(S.l1.pick[i]??null):null;
+  const ev=shoe==null?null:shoeEval(k.foot,shoe);
+  const ctl=(ph==='r2'||ph==='done')?`<div class="seg" role="group" aria-label="${k.n}的鞋子尺寸">`+[22,23,24,25,26].map(v=>`<button data-act="pick1" data-i="${i}" data-v="${v}" aria-pressed="${S.l1.pick[i]===v}" ${ph==='done'?'disabled':''}>${v}</button>`).join('')+'</div>':'';
+  return `<div class="kid">${avatar(k,ev?ev.mood:'neutral')}<div class="kinfo"><div class="kname">${k.n}<span class="kmeta">腳長 ${k.foot} 公分${shoe!=null?`　鞋 ${shoe} 公分`:''}</span></div>${bars(k.foot,shoe,k.c)}${ev?`<span class="tag ${ev.cls}">${ev.txt}</span>`:''}</div>${ctl}</div>`;
+}
+function concept(){
+  return `<div class="concept"><div class="cc"><h3>一樣</h3><p>每個人拿到相同的東西。</p></div><div class="cc fair"><h3>公平</h3><p>每個人拿到需要的東西，都有機會把事情做好。</p></div></div>`;
+}
+function l1(){
+  const p=S.l1.phase;
+  let lead='',foot='';
+  if(p==='pre'){
+    lead='老師要幫 5 位同學買新鞋。為了「公平」，老師決定每個人都買一樣的：24 公分。';
+    foot=`<div class="actions"><button class="btn" data-act="give24">發給大家 24 公分</button></div>`;
+  }else if(p==='r1'){
+    lead='每個人拿到的鞋都一樣。看看每個人穿起來怎麼樣？';
+    const bad=K1.filter(k=>k.foot!==24).length;
+    foot=`<div class="banner warn">每個人拿到一樣的鞋，但有 ${bad} 個人穿得不舒服。這樣大家都有機會好好跑步嗎？</div><div class="actions"><button class="btn" data-act="to_r2">換個方式：幫每個人選一雙</button></div>`;
+  }else if(p==='r2'){
+    lead='請幫每個人選一雙合腳的鞋。點下尺寸，馬上就能看到結果。';
+  }else{
+    lead='每個人都拿到合腳的鞋了。';
+    foot=`<div class="banner good">沒有人被拿走任何東西，每個人都能舒服地跑步。</div>${concept()}<div class="actions"><button class="btn" data-act="go" data-v="2">前往第 2 關</button></div>`;
+  }
+  return `<h2>第 1 關　買新鞋</h2><p class="lead">${lead}</p><p class="legend">外框是鞋子，色條是腳。腳超出外框，就是擠腳。</p>${K1.map(row1).join('')}${foot}${teacher(1)}`;
+}
+
+/* ---------- Level 2: basketball ---------- */
+const makes=(L,s)=>L<s?3:L===s?2:L===s+1?1:0;
+function row2(k,i){
+  const ph=S.l2.phase;
+  const thrown=ph==='r1'||ph==='r2t';
+  const L=(ph==='pre'||ph==='r1')?3:S.l2.line[i];
+  const m=thrown?makes(L,k.skill):null;
+  let feel=null;
+  if(thrown)feel=L<k.skill?['warn','太簡單，沒什麼挑戰']:L===k.skill?['good','剛剛好，有挑戰也有機會成功']:L===k.skill+1?['warn','有點遠，不太容易進']:['bad','太遠了，幾乎投不進'];
+  const mood=m==null?'neutral':m>=2?'happy':m===1?'neutral':'sad';
+  const ctl=ph==='r2'?`<div class="seg" role="group" aria-label="${k.n}的投籃位置">`+[1,2,3].map(v=>`<button data-act="pick2" data-i="${i}" data-v="${v}" aria-pressed="${S.l2.line[i]===v}">${LINE[v]}</button>`).join('')+'</div>':'';
+  const balls=thrown?`<div class="balls" aria-label="投進 ${m} 球">${[0,1,2].map(j=>`<span class="ball ${j<m?'in':''}" style="animation-delay:${(i*3+j)*0.08}s"></span>`).join('')}</div>`:'';
+  return `<div class="kid">${avatar(k,mood)}<div class="kinfo"><div class="kname">${k.n}<span class="kmeta">${L?'站在'+LINE[L]:'還沒選位置'}</span></div><div class="legend">${SK[k.skill]}</div>${balls}${feel?`<span class="tag ${feel[0]}">${feel[1]}</span>`:''}</div>${ctl}</div>`;
+}
+function l2(){
+  const p=S.l2.phase,line=S.l2.line;
+  const t1=K2.reduce((a,k)=>a+makes(3,k.skill),0);
+  let lead='',foot='';
+  if(p==='pre'){
+    lead='全班站在同一條線上投籃，這是最遠的遠線。每個人投 3 球。';
+    foot=`<div class="actions"><button class="btn" data-act="throw1">全班開始投！</button></div>`;
+  }else if(p==='r1'){
+    const zero=K2.filter(k=>makes(3,k.skill)===0).length;
+    lead='同一條線，每個人投 3 球。結果出來了。';
+    foot=`<div class="tiles"><div class="tile">第一輪<b>${t1} / 15</b>球進了</div></div><div class="banner warn">有 ${zero} 個人一球都沒進。站在同一條線，每個人都有機會成功嗎？</div><div class="actions"><button class="btn" data-act="to_r2">換個方式：每個人自己選線</button></div>`;
+  }else if(p==='r2'){
+    const ready=K2.every((k,i)=>line[i]);
+    lead='每個人可以選近線、中線或遠線。可以挑戰自己，但要選有機會成功的位置。';
+    foot=`<div class="actions"><button class="btn" data-act="throw2" ${ready?'':'disabled'}>全班開始投！</button></div>`;
+  }else{
+    const t2=K2.reduce((a,k,i)=>a+makes(line[i],k.skill),0);
+    const fit=K2.every((k,i)=>line[i]===k.skill);
+    lead='每個人在自己選的位置投了 3 球。';
+    foot=`<div class="tiles"><div class="tile">第一輪，同一條線<b>${t1} / 15</b>球進了</div><div class="tile hi">第二輪，自己選線<b>${t2} / 15</b>球進了</div></div>`
+      +(fit?`<div class="banner good">每個人都站在剛剛好的位置：有挑戰，也有機會成功。沒有人被拿走機會。</div>`:`<div class="banner warn">有人站得太近，投起來沒有挑戰；有人站得太遠，很難成功。換個位置再試一次吧。</div>`)
+      +`<div class="actions">${fit?'':'<button class="btn" data-act="retry2">再選一次</button>'}<button class="btn ${fit?'':'ghost'}" data-act="go" data-v="3">前往第 3 關</button></div>`;
+  }
+  return `<h2>第 2 關　投籃比賽</h2><p class="lead">${lead}</p>${K2.map(row2).join('')}${foot}${teacher(2)}`;
+}
+
+/* ---------- Level 3: three questions ---------- */
+function l3(){
+  const L=S.l3,i=L.i;
+  if(i>=CASES.length){
+    const ok=L.hist.filter(Boolean).length;
+    return `<h2>第 3 關　公平三問</h2><p class="lead">你用三個問題判斷了 ${CASES.length} 個情境。</p><div class="tiles"><div class="tile hi">判斷正確<b>${ok} / ${CASES.length}</b></div></div><div class="banner">${ok===CASES.length?'全部都判斷對了。':'答錯的題目很值得再想一想。'}遇到覺得不公平的時候，先問自己這三個問題。</div>${concept()}<div class="actions"><button class="btn" data-act="go" data-v="4">前往第 4 關</button></div>${teacher(3)}`;
+  }
+  const c=CASES[i],ans=L.ans;
+  const dots='<div class="stepdots" aria-label="第 '+(i+1)+' 題，共 '+CASES.length+' 題">'+CASES.map((_,j)=>`<i class="${j<i?(L.hist[j]?'ok':'no'):j===i?'on':''}"></i>`).join('')+'</div>';
+  const btn=(v,t)=>`<button data-act="ans3" data-v="${v}" class="${ans===v?'pick':''}" ${ans?'disabled':''}>${t}</button>`;
+  let reveal='';
+  if(ans){
+    const right=(ans==='fair')===c.fair;
+    reveal=`<div class="banner ${right?'good':'warn'}">${right?'判斷正確。':'再想一想。'}這個安排${c.fair?'是公平的':'不公平'}。${c.why}</div><ul class="three">${QS.map(q=>`<li><span>${q[0]}</span><span class="tag ${c.fair?'good':'bad'}">${c.fair?q[1]:q[2]}</span></li>`).join('')}</ul><div class="actions"><button class="btn" data-act="next3">${i===CASES.length-1?'看結果':'下一題'}</button></div>`;
+  }
+  return `<h2>第 3 關　公平三問</h2>${dots}<p class="lead">看一看情境，判斷這樣公平嗎？</p><div class="case">${c.t}</div><div class="big">${btn('fair','公平')}${btn('unfair','不公平')}</div>${reveal}${teacher(3)}`;
+}
+
+/* ---------- Level 4: my sentence ---------- */
+function l5(){
+  const n=Object.values(S.badge).filter(Boolean).length;
+  if(S.l5.done){
+    return `<h2>第 5 關　我的一句話</h2><div class="card"><p class="lead" style="margin-bottom:.4em">有一次我需要別人幫忙或調整的時候，我希望大家……</p><q>${esc(S.l5.text)}</q></div><p style="margin-top:20px">有時需要調整的是別人，有時是你。我們希望在教室裡，每個人需要幫忙的時候，都能被好好對待。</p><div class="actions"><button class="btn" data-act="go" data-v="6">看我的結果</button></div>${teacher(5)}`;
+  }
+  return `<h2>第 5 關　我的一句話</h2><p class="lead">想一想，有沒有哪一次，你需要別人幫忙或調整？那時候你希望大家怎麼對你？</p><div class="starter">有一次我需要別人幫忙或調整的時候，我希望大家……</div><textarea id="sentence" aria-label="寫下你的一句話" maxlength="120" placeholder="在這裡寫下你的一句話">${esc(S.l5.text)}</textarea><div class="actions"><button class="btn" id="finish" data-act="finish4" ${S.l5.text.trim()?'':'disabled'}>完成</button></div>${teacher(5)}`;
+}
+
+/* ---------- Level 4: how I think ---------- */
+const ATT=[
+ {q:'英文課玩遊戲，老師給某位同學的題目比較簡單。你心裡第一個想法是？',o:[
+   ['憑什麼他比較輕鬆？我也想要簡單的題目。','me'],
+   ['他可能需要這樣，我也有適合我的題目。','care'],
+   ['跟我沒關係，我只想知道我會不會贏。','cold']]},
+ {q:'同學一直答不出來，旁邊有人在偷笑。你會怎麼做？',o:[
+   ['大家都在笑，我也跟著笑一下。','follow'],
+   ['不跟著笑，有機會的話小聲鼓勵他。','care'],
+   ['假裝沒看到，也不想管。','cold']]},
+ {q:'為了讓一位同學坐得舒服，大家的座位要重新排，你得多走幾步。你會？',o:[
+   ['沒問題，我順便幫忙一起排。','care'],
+   ['為什麼是我要動？讓別人動就好。','me'],
+   ['老師叫我動我就動，沒叫就不管。','cold']]},
+ {q:'分組時只剩一位同學沒人選，他看起來很緊張。你會？',o:[
+   ['先看大家怎麼做，沒有人邀他，我也不會。','follow'],
+   ['去找最強的人一組，剩下的不是我的事。','me'],
+   ['主動說：「你跟我們一組吧。」','care']]},
+ {q:'別人拿到的東西跟你不一樣時，你最先想的是？',o:[
+   ['他是不是需要這樣？','care'],
+   ['我是不是吃虧了？','me'],
+   ['隨便，反正不關我的事。','cold']]}
+];
+function l4(){
+  const A=S.l4,i=A.i;
+  if(i>=ATT.length){
+    return `<h2>第 4 關　我怎麼想</h2><p class="lead">${ATT.length} 個問題都回答完了。</p><div class="banner">接下來寫下你的一句話，然後就能看到你的結果。</div><div class="actions"><button class="btn" data-act="go" data-v="5">寫下我的一句話</button></div>${teacher(4)}`;
+  }
+  const a=ATT[i];
+  const dots=`<div class="stepdots" aria-label="第 ${i+1} 題，共 ${ATT.length} 題">`+ATT.map((_,j)=>`<i class="${j<i?'ok':j===i?'on':''}"></i>`).join('')+'</div>';
+  return `<h2>第 4 關　我怎麼想</h2>${dots}<p class="lead">選最像你真實想法的答案，不是你覺得老師想聽的。你的結果會根據你的選擇，老實選才有用。</p><div class="case">${a.q}</div><div class="opts" role="group" aria-label="選項">${a.o.map((o,j)=>`<button class="opt" data-act="pickA" data-v="${j}" aria-pressed="${A.sel===j}">${o[0]}</button>`).join('')}</div><div class="actions"><button class="btn" data-act="nextA" ${A.sel==null?'disabled':''}>${i===ATT.length-1?'完成這一關':'下一題'}</button></div>${teacher(4)}`;
+}
+
+/* ---------- Level 6: my result ---------- */
+const TAGN={care:'想到別人需要什麼',me:'先想自己有沒有吃虧',cold:'覺得事不關己',follow:'跟著大家走'};
+const RES={
+ careHigh:{title:'你是一個有同情心的人',st:['good','想法很好，繼續保持'],
+  say:['你在好幾個選擇裡，都先想到別人需要什麼，而且你也分得出什麼是真正的公平。這很不容易。','別人拿到不一樣的東西時，你不會急著說不公平，而是先想「他是不是需要」。這就是同情心加上公平。'],
+  tips:['看到同學卡住，主動問他：「需要我幫忙嗎？」','有人說「這不公平」的時候，用公平三問陪他一起檢查。','幫忙的時候不用邀功，讓對方自在最重要。']},
+ careLow:{title:'你是一個有同情心的人',st:['warn','公平的判斷還要加強'],
+  say:['你很願意關心別人，這很好。','但在判斷公平的時候，你還是會把「一樣」當成「公平」，或是看錯誰被拿走了機會。有心還不夠，還要看得準。'],
+  tips:['遇到事情，先問公平三問，再決定怎麼做。','記得：有人被拿走機會才是不公平，只是不一樣不算。','想幫忙的時候，先問對方需要什麼，不要先替他決定。']},
+ me:{title:'你現在的想法很自我中心',st:['bad','需要馬上修正'],
+  say:['醒一醒。直接跟你說：在你的選擇裡，「我」常常排第一，別人排在後面。「為什麼他比較輕鬆」、「為什麼是我要動」，這些話一直在你心裡。','這樣下去，同學會慢慢不想跟你一組、不想幫你、不想跟你玩。跟一個只在乎自己的人相處，很累。到時候不是別人對你不公平，是你自己把人推遠了。','還有，別人拿到的東西跟你不一樣，不代表你被虧待。你的機會沒有被拿走，那就不是不公平，只是你在羨慕。你沒有吃虧。'],
+  tips:['下一次覺得不公平，先停三秒，問公平三問：有沒有人被拿走機會？如果答案是沒有，就把那句抱怨收回去。','現在就想一個人：最近有誰幫過你？你有沒有謝謝他？','今天做一件不為自己的事：幫一位同學，不要求任何回報。']},
+ cold:{title:'你現在太習慣事不關己',st:['bad','需要馬上修正'],
+  say:['醒一醒。直接跟你說：你常常選「不關我的事」、「假裝沒看到」。你不是沒看到，你是選擇不動。','想像一下，你站在台上答不出來，全班都在看，沒有一個人出聲幫你。你不動的時候，別人就是這種感覺。','沒有人要你當英雄，但什麼都不做，也是一種選擇，而且這個選擇會傷到人。'],
+  tips:['從現在開始，看到有人卡住，不要假裝沒看到，至少問一句：「你需要幫忙嗎？」','別人被笑的時候，不笑、不看熱鬧，也是在幫他。','想一想：你上次需要幫忙，旁邊的人都不動，你的心情是什麼？']},
+ follow:{title:'你現在總是跟著大家走',st:['bad','需要馬上修正'],
+  say:['醒一醒。直接跟你說：你常常先看別人怎麼做，才決定自己怎麼做。大家笑你就笑，沒有人邀請你就不動。','你可能覺得，反正不是只有你這樣。但被笑的人不會管笑他的有幾個，他只會記得你也笑了。「大家都這樣」不是理由。','如果每個人都在等別人先做，就永遠沒有人會幫那位同學。'],
+  tips:['下一次，跟著做之前，先問自己：「如果被笑的是我，我希望他們怎麼做？」','你不用等大家，你可以當第一個說「你跟我們一組」的人。','不確定怎麼做的時候，最少最少，不要加入笑的人。']},
+ mixed:{title:'你的想法還不夠穩',st:['warn','需要多練習'],
+  say:['直接跟你說：你有時會想到別人，但一遇到自己的事，就容易先顧自己，或是跟著大家走。你會不會做對，現在還要看運氣。','你要練習的是：不管別人怎麼做，不管自己有沒有吃虧，都能做出善良的選擇。'],
+  tips:['遇到事情，先問公平三問再行動。','每天找一個機會，主動幫同學一個小忙。','覺得不公平的時候，先分清楚是被拿走機會，還是只是羨慕。']}
+};
+const ENC={
+ careHigh:'你已經有一顆願意看見別人的心，這是很珍貴的能力。接下來可以試著把它變成習慣：每天找一個小機會幫別人，不用等對方開口。你不是為了被誇獎才這樣做，而是因為你知道，被好好對待的感覺很棒。繼續保持，你會影響身邊的人。',
+ careLow:'你的心是好的，這已經是最難的一半。剩下的一半可以慢慢練習：遇到事情先停一下，用公平三問檢查，再決定怎麼幫。判斷錯一次沒關係，下次多問一句「他需要什麼」，你就會越來越準。',
+ me:'這些話聽起來可能不舒服，但我們說這些，是因為相信你做得到。每個人都會有先顧自己的時候，差別在於有沒有人願意直接告訴你。你今天看見了，就可以從今天開始改。你能不能讓同學說：「跟他一組很舒服」？這件事，完全由你決定。',
+ cold:'怕麻煩，是很多人的毛病，不是只有你。可是你再這樣下去，等到你需要幫忙，旁邊的人也可能學你，什麼都不做。你只要做一件小事：下一次，開口問一句。一句話，就能讓一個人不再孤單。你有這個能力。',
+ follow:'跟著大家走很安心，但安心的代價，是別人受傷了。你的選擇是有重量的，有時候只要有一個人先站出來，其他人就會跟上。你可以當那個人。第一次會緊張，這很正常。做一次，你就會知道自己比想像中更有勇氣。',
+ mixed:'你已經知道什麼是對的，所以更不能假裝不知道。每次想「先顧自己」的時候，停一下，選比較善良的做法。練習多了，你不用想就會做對。這件事，要靠你自己決定。'
+};
+function result(){
+  const cnt={care:0,me:0,cold:0,follow:0};
+  S.l4.picks.forEach(t=>cnt[t]++);
+  const envy=S.l3.answers[2]==='unfair';
+  if(envy)cnt.me++;
+  const ok=S.l3.hist.filter(Boolean).length;
+  const top=Math.max(...Object.values(cnt));
+  const lead=Object.keys(cnt).filter(k=>cnt[k]===top);
+  const key=lead.length>1?'mixed':lead[0]==='care'?(ok>=5?'careHigh':'careLow'):lead[0];
+  return{cnt,envy,ok,key};
+}
+function l6(){
+  if(S.l3.i<CASES.length)return `<h2>我的結果</h2><p class="lead">要先完成第 3 關，才能看到結果。</p><div class="actions"><button class="btn" data-act="go" data-v="3">回到第 3 關</button></div>`;
+  if(S.l4.picks.length<ATT.length)return `<h2>我的結果</h2><p class="lead">要先完成第 4 關，才能看到結果。</p><div class="actions"><button class="btn" data-act="go" data-v="4">回到第 4 關</button></div>`;
+  const R=result(),T=RES[R.key];
+  const ev=Object.keys(TAGN).map(k=>`<div class="ev"><span>${TAGN[k]}</span><span class="evbar" aria-hidden="true"><i style="width:${Math.min(100,R.cnt[k]/5*100)}%;background:${k==='care'?'var(--good)':'var(--warn)'}"></i></span><b>${R.cnt[k]}</b></div>`).join('');
+  const sentence=S.l5.text.trim()?`<div class="card"><p class="lead" style="margin-bottom:.4em">你寫的一句話</p><q>${esc(S.l5.text)}</q></div>`:'';
+  return `<div class="result"><p class="eyebrow">我的結果</p><h2 class="rtitle">${T.title}</h2><span class="tag big ${T.st[0]}">${T.st[1]}</span><h3>直白說</h3>${T.say.map(s=>`<p>${s}</p>`).join('')}<h3>為什麼這樣說</h3>${ev}<p class="note">${R.envy?'你在第 3 關覺得「老師依程度出題」不公平，這一項也算進「先想自己」。':''}公平三問判斷：${R.ok} / ${CASES.length} 題正確。</p><h3>下一次可以這樣做</h3><ul>${T.tips.map(s=>`<li>${s}</li>`).join('')}</ul><h3>給你的一段話</h3><div class="enc">${ENC[R.key]}</div>${sentence}<p class="note" style="margin-top:20px">這個結果只根據你這次遊戲的選擇。想法不是固定的，練習之後就會改變。</p></div><div class="actions"><button class="btn ghost" data-act="restart">重新玩一次</button></div>${teacher(6)}`;
+}
+
+/* ---------- Start ---------- */
+function l0(){
+  return `<h1>公平大挑戰</h1><p class="lead">公平，是每個人都拿到一樣的東西嗎？一起玩五個小關卡，最後你會得到一個屬於自己的結果。</p><p class="lead">用滑鼠點一點就能玩。沒有輸贏，每個人都可以慢慢想。</p><div class="actions"><button class="btn" data-act="go" data-v="1">開始第 1 關</button></div>`;
+}
+
+const SCREENS=[l0,l1,l2,l3,l4,l5,l6];
+let lastKey=null;
+function render(){
+  $app.innerHTML=rail()+`<main class="panel">${SCREENS[S.screen]()}</main>`;
+  if(lastKey){
+    const el=[...$app.querySelectorAll('[data-act]')].find(b=>`${b.dataset.act}|${b.dataset.i}|${b.dataset.v}`===lastKey&&!b.disabled);
+    if(el)el.focus({preventScroll:true});
+  }
+}
+function go(n){S.screen=n;lastKey=null;render();window.scrollTo({top:0})}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');
+  if(!b||b.disabled)return;
+  const {act,i,v}=b.dataset;
+  lastKey=`${act}|${i}|${v}`;
+  switch(act){
+    case 'go':
+      if(+v===6&&S.l3.i>=CASES.length&&S.l4.picks.length>=ATT.length)S.badge[6]=true;
+      return go(+v);
+    case 'pickA':S.l4.sel=+v;break;
+    case 'nextA':{
+      if(S.l4.sel==null)return;
+      S.l4.picks[S.l4.i]=ATT[S.l4.i].o[S.l4.sel][1];
+      S.l4.i++;S.l4.sel=null;lastKey=null;
+      if(S.l4.i>=ATT.length)S.badge[4]=true;
+      break;}
+    case 'give24':S.l1.phase='r1';break;
+    case 'to_r2':if(S.screen===1)S.l1.phase='r2';else S.l2.phase='r2';break;
+    case 'pick1':{
+      S.l1.pick[+i]=+v;
+      if(K1.every((k,j)=>S.l1.pick[j]===k.foot)){S.l1.phase='done';S.badge[1]=true;lastKey=null}
+      break;}
+    case 'throw1':S.l2.phase='r1';break;
+    case 'pick2':S.l2.line[+i]=+v;break;
+    case 'throw2':S.l2.phase='r2t';S.badge[2]=K2.every((k,j)=>S.l2.line[j]===k.skill);lastKey=null;break;
+    case 'retry2':S.l2.phase='r2';break;
+    case 'ans3':{
+      S.l3.ans=v;
+      S.l3.hist[S.l3.i]=(v==='fair')===CASES[S.l3.i].fair;
+      S.l3.answers[S.l3.i]=v;
+      lastKey=null;break;}
+    case 'next3':
+      S.l3.i++;S.l3.ans=null;lastKey=null;
+      if(S.l3.i>=CASES.length)S.badge[3]=true;
+      break;
+    case 'finish4':
+      if(!S.l5.text.trim())return;
+      S.l5.done=true;S.badge[5]=true;lastKey=null;break;
+    case 'restart':S=fresh();lastKey=null;break;
+  }
+  render();
+  if(act==='restart')window.scrollTo({top:0});
+});
+document.addEventListener('input',e=>{
+  if(e.target.id!=='sentence')return;
+  S.l5.text=e.target.value;
+  const f=document.getElementById('finish');
+  if(f)f.disabled=!S.l5.text.trim();
+});
+document.addEventListener('toggle',e=>{
+  const d=e.target;
+  if(d.matches&&d.matches('details.teacher'))S.t[d.dataset.k]=d.open;
+},true);
+render();
+</script>
+
+</body>
+</html>
